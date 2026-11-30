@@ -3,6 +3,11 @@ import prisma from '../config/db';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { createAuditLog } from './auditController';
+import {
+  IS_STAFF_PORTAL_ENABLED,
+  STAFF_PORTAL_DISABLED_CODE,
+  STAFF_PORTAL_DISABLED_MESSAGE,
+} from '../middlewares/authMiddleware';
 
 const generateTokens = (userId: number, role: string) => {
   const normalizedRole = role.toLowerCase();
@@ -43,6 +48,15 @@ export const login = async (req: Request, res: Response) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    // Temporarily prevent staff accounts from signing in or receiving tokens (future scope)
+    if (user.role.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+      return res.status(403).json({
+        success: false,
+        code: STAFF_PORTAL_DISABLED_CODE,
+        message: STAFF_PORTAL_DISABLED_MESSAGE,
+      });
     }
 
     const { accessToken, refreshToken } = generateTokens(user.id, user.role);
@@ -102,6 +116,21 @@ export const refresh = async (req: Request, res: Response) => {
     // Ensure user exists, is active, and token matches what is stored in DB
     if (!user || !user.isActive || user.refreshToken !== refreshToken) {
       return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+    }
+
+    // Prevent staff accounts from refreshing existing tokens while Staff Portal is disabled
+    if (user.role.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { refreshToken: null },
+      });
+      res.clearCookie('accessToken');
+      res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
+      return res.status(403).json({
+        success: false,
+        code: STAFF_PORTAL_DISABLED_CODE,
+        message: STAFF_PORTAL_DISABLED_MESSAGE,
+      });
     }
 
     // Generate new tokens
@@ -165,6 +194,16 @@ export const getMe = async (req: Request, res: Response) => {
 
     if (!user || !user.isActive) {
       return res.status(401).json({ success: false, message: 'User not found or account deactivated' });
+    }
+
+    if (user.role.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+      res.clearCookie('accessToken');
+      res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
+      return res.status(403).json({
+        success: false,
+        code: STAFF_PORTAL_DISABLED_CODE,
+        message: STAFF_PORTAL_DISABLED_MESSAGE,
+      });
     }
 
     res.json({ 
