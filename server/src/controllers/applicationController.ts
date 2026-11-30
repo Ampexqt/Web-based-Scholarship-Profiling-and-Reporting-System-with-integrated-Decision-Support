@@ -493,7 +493,7 @@ export const getApplicationById = async (req: Request, res: Response): Promise<v
       historyLogs = await prisma.auditLog.findMany({
         where: { 
           targetAppId: id,
-          action: { in: ['APP_APPROVE', 'APP_REJECT', 'APP_FLAG', 'APP_STATUS_UPDATE', 'APP_PENDING'] }
+          action: { in: ['APP_APPROVE', 'APP_REJECT', 'APP_FLAG', 'APP_STATUS_UPDATE', 'APP_PENDING', 'MCDA_CONFIRM', 'MCDA_OVERRIDE'] }
         },
         orderBy: { createdAt: 'desc' },
         include: {
@@ -514,12 +514,29 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
     const { id } = req.params;
     const { status, remarks } = req.body;
     
-    const app = await prisma.application.update({
-      where: { referenceNumber: id },
-      data: { 
-        status,
-        remarks: remarks || null
+    const app = await prisma.$transaction(async (tx) => {
+      const updated = await tx.application.update({
+        where: { referenceNumber: id },
+        data: {
+          status,
+          remarks: remarks || null
+        }
+      });
+
+      // Automatically resolve active duplicate flags once an officer clears or finalizes the application
+      if (status !== 'Flagged') {
+        await tx.flaggedApplication.updateMany({
+          where: {
+            applicationId: updated.id,
+            isResolved: false
+          },
+          data: {
+            isResolved: true
+          }
+        });
       }
+
+      return updated;
     });
 
     const user = (req as any).user;
