@@ -48,7 +48,7 @@ test.describe('Decision Support, Reports, Audit Logs, and Staff Management', () 
     await expect(page.locator('h1')).toContainText(/Decision Support/i);
 
     // Verify upload card heading
-    await expect(page.getByRole('heading', { name: 'Upload Official Records' })).toBeVisible();
+    await expect(page.getByText('Upload Official Masterlist')).toBeVisible();
 
     // Verify history table contains the uploaded record
     await expect(page.locator('text=CHED_Official_List_2026.xlsx')).toBeVisible();
