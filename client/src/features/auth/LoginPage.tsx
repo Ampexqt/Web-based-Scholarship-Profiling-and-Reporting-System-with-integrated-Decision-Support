@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient, API_URL } from '@/lib/axios';
@@ -124,13 +124,34 @@ const TransparentSeal: React.FC<{ src: string; alt: string; className?: string }
   );
 };
 
+const STAFF_PORTAL_UNAVAILABLE_CODE = 'STAFF_PORTAL_UNAVAILABLE';
+const STAFF_PORTAL_TOAST_TITLE = 'Staff Portal Coming Soon';
+const STAFF_PORTAL_TOAST_DESCRIPTION =
+  'Staff portal access is planned for a future update. Please contact the Scholarship Office administrator if you need assistance.';
+
+const showStaffPortalUnavailableToast = (description?: string) => {
+  toast.info(STAFF_PORTAL_TOAST_TITLE, {
+    description: description || STAFF_PORTAL_TOAST_DESCRIPTION,
+    duration: 6000,
+  });
+};
+
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const state = location.state as { staffAccessBlocked?: boolean } | null;
+    if (state?.staffAccessBlocked) {
+      showStaffPortalUnavailableToast();
+      navigate('/login', { replace: true, state: null });
+    }
+  }, [location.state, navigate]);
 
   const handleGoogleLogin = () => {
     // Determine the base URL dynamically so it works in production and localhost
@@ -150,6 +171,11 @@ const LoginPage = () => {
       );
 
       if (response && response.success) {
+        if (response.user?.role?.toLowerCase() === 'staff') {
+          showStaffPortalUnavailableToast();
+          return;
+        }
+
         localStorage.setItem('isLoggedIn', 'true');
         if (response.user) {
           localStorage.setItem('userRole', response.user.role);
@@ -159,6 +185,11 @@ const LoginPage = () => {
         navigate('/admin');
       }
     } catch (err: any) {
+      if (err.response?.data?.code === STAFF_PORTAL_UNAVAILABLE_CODE) {
+        showStaffPortalUnavailableToast(err.response?.data?.message);
+        return;
+      }
+
       setError(
         err.response?.data?.message || 
         err.message ||
