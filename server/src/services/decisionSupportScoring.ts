@@ -67,6 +67,10 @@ export interface RankedApplicant {
   readonly compositeScore: number;
   readonly recommendation: 'Recommended for Award' | 'Waitlisted' | 'Flagged Hold';
   readonly decision: PersistedMcdaDecision | null;
+  readonly documents: {
+    readonly verified: number;
+    readonly total: number;
+  };
 }
 
 export interface ScoringApplicationInput {
@@ -85,6 +89,7 @@ export interface ScoringApplicationInput {
   readonly householdMembers: unknown;
   readonly academicInfo: unknown;
   readonly specialCircumstances: unknown;
+  readonly verifiedDocuments?: unknown;
   readonly flags?: ReadonlyArray<{ readonly matchReason: string; readonly isResolved: boolean }>;
   readonly mcdaDecision?: {
     readonly decision: string;
@@ -228,6 +233,35 @@ export const parseGwa = (rawGwa: unknown): { gwa: number | null; gwaInverted: nu
   const gwaInverted = Math.round(Math.max(0, Math.min(4, 5 - roundedGwa)) * 1000) / 1000;
 
   return { gwa: roundedGwa, gwaInverted };
+};
+
+const countApplicationDocuments = (app: ScoringApplicationInput): { verified: number; total: number } => {
+  const academic = parseJsonObject(app.academicInfo);
+  const special = parseJsonObject(app.specialCircumstances);
+  const uploadedDocs = [
+    academic.uploadGrades,
+    academic.uploadRecommendation,
+    academic.uploadGwaProof,
+    special.uploadPwdId,
+    special.uploadMedicalCert,
+    special.uploadSoloParentId,
+    special.uploadNcipCct,
+    special.uploadNcipConfirmation,
+    special.uploadTribalChieftainCert,
+    special.uploadAthleteCert,
+    special.uploadAthleteAwards,
+    special.uploadCertOfIndigency,
+    special.uploadIndigentCert,
+    special.uploadSocialCaseStudy,
+  ].filter((v) => typeof v === 'string' && v.trim().length > 0);
+
+  const verifiedArr = parseJsonArray(app.verifiedDocuments).filter(
+    (v) => typeof v === 'string' && v.trim().length > 0
+  );
+
+  const total = uploadedDocs.length;
+  const verified = Math.min(total, verifiedArr.length);
+  return { verified, total };
 };
 
 export const extractApplicantMetrics = (app: ScoringApplicationInput): RawApplicantMetrics => {
@@ -461,6 +495,7 @@ export const computeMcdaRankings = (
       compositeScore: item.compositeScore,
       recommendation: rank <= safeQuota ? 'Recommended for Award' : 'Waitlisted',
       decision: item.decision,
+      documents: countApplicationDocuments(item.app),
     };
   });
 
@@ -481,6 +516,7 @@ export const computeMcdaRankings = (
     compositeScore: item.compositeScore,
     recommendation: 'Flagged Hold',
     decision: item.decision,
+    documents: countApplicationDocuments(item.app),
   }));
 
   const recommendedCount = rankings.filter((r) => r.recommendation === 'Recommended for Award').length;
