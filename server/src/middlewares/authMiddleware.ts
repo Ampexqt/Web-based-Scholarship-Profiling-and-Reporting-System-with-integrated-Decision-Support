@@ -13,7 +13,8 @@ declare global {
   }
 }
 
-export const IS_STAFF_PORTAL_ENABLED = process.env.ENABLE_STAFF_PORTAL === 'true';
+export const isStaffPortalEnabled = (): boolean => process.env.ENABLE_STAFF_PORTAL === 'true';
+export const isStaffRole = (role?: string | null): boolean => (role ?? '').trim().toLowerCase() === 'staff';
 export const STAFF_PORTAL_DISABLED_CODE = 'STAFF_PORTAL_UNAVAILABLE';
 export const STAFF_PORTAL_DISABLED_MESSAGE =
   'Staff portal access is planned for a future update. Please contact the Scholarship Office administrator if you need assistance.';
@@ -32,7 +33,7 @@ export const authenticateToken = (req: Request, res: Response, next: NextFunctio
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret') as { userId: number; role: string };
 
     // Temporarily block staff tokens until the Staff Portal is enabled in a future release
-    if (decoded.role?.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+    if (isStaffRole(decoded.role) && !isStaffPortalEnabled()) {
       res.clearCookie('accessToken');
       res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
       return res.status(403).json({
