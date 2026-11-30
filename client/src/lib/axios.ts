@@ -74,6 +74,20 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
     const isAuthRoute = originalRequest?.url?.includes('/auth/login') || originalRequest?.url?.includes('/auth/refresh');
 
+    // If a staff session is blocked on any non-login endpoint, clear stale local auth state
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.code === 'STAFF_PORTAL_UNAVAILABLE' &&
+      !isAuthRoute
+    ) {
+      localStorage.removeItem('isLoggedIn');
+      localStorage.removeItem('userRole');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+      return Promise.reject(error);
+    }
+
     // If 401 and we haven't retried yet, and request is not a login/refresh attempt
     if (error.response?.status === 401 && !originalRequest?._retry && !isAuthRoute) {
       if (isRefreshing) {
