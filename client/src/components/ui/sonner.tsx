@@ -9,6 +9,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      gap={10}
+      offset={20}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -28,25 +30,26 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
+          "--normal-bg": "var(--card)",
+          "--normal-text": "var(--card-foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "var(--radius-xl)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]:rounded-xl font-sans",
-          description: "group-[.toast]:!text-foreground group-[.toast]:opacity-80 font-medium text-xs",
+            "group toast group-[.toaster]:bg-card group-[.toaster]:text-card-foreground group-[.toaster]:border-border group-[.toaster]:shadow-[0_14px_32px_-12px_rgba(38,4,12,0.22)] group-[.toaster]:rounded-xl font-sans",
+          title: "font-serif font-semibold text-sm tracking-[-0.01em] text-foreground",
+          description: "group-[.toast]:!text-muted-foreground text-xs leading-relaxed",
           actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground group-[.toast]:rounded-md group-[.toast]:text-xs group-[.toast]:font-medium",
           cancelButton:
-            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-          error: "group-[.toaster]:!bg-background group-[.toaster]:!border-destructive/50 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-destructive",
-          success: "group-[.toaster]:!bg-background group-[.toaster]:!border-primary/50 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-primary",
-          warning: "group-[.toaster]:!bg-background group-[.toaster]:!border-accent/60 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-accent-foreground dark:group-[.toaster]:[&_svg]:!text-accent",
-          info: "group-[.toaster]:!bg-background group-[.toaster]:!border-primary/40 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-primary",
+            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground group-[.toast]:rounded-md group-[.toast]:text-xs",
+          error: "group-[.toaster]:!bg-card group-[.toaster]:!border-destructive/30 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-destructive",
+          success: "group-[.toaster]:!bg-card group-[.toaster]:!border-primary/25 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-primary",
+          warning: "group-[.toaster]:!bg-card group-[.toaster]:!border-accent/50 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-accent-foreground dark:group-[.toaster]:[&_svg]:!text-accent",
+          info: "group-[.toaster]:!bg-card group-[.toaster]:!border-primary/20 group-[.toaster]:!text-foreground group-[.toaster]:[&_svg]:!text-primary",
         },
       }}
       {...props}
