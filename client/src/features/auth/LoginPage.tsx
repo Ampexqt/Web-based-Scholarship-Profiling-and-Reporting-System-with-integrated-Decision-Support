@@ -222,6 +222,9 @@ const LoginPage = () => {
 
       if (response && response.success) {
         if (response.user?.role?.toLowerCase() === 'staff') {
+          console.error(
+            '[Auth] Backend returned 200 OK for a staff login. A stale backend process is still running on port 5000 — stop it and restart `server`.'
+          );
           showStaffPortalUnavailableToast();
           return;
         }
