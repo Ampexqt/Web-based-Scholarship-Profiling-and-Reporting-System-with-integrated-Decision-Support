@@ -72,6 +72,10 @@ export default function AuditLogsPage() {
       case 'ACTIVATE_STAFF_ACCOUNT': return <Badge variant="default" className="gap-1.5"><CheckCircle2 className="w-3 h-3" />Activate Staff</Badge>;
       case 'RESET_STAFF_PASSWORD': return <Badge variant="secondary" className="gap-1.5 text-secondary-foreground border-border bg-secondary/60"><KeyRound className="w-3 h-3" />Reset Password</Badge>;
       case 'DOWNLOAD_REPORT': return <Badge variant="secondary" className="gap-1.5 text-primary border-primary/20 bg-primary/10 hover:bg-primary/20"><Download className="w-3 h-3" />Download Report</Badge>;
+      case 'MCDA_CONFIRM': return <Badge variant="default" className="gap-1.5"><CheckCircle2 className="w-3 h-3" />MCDA Confirm</Badge>;
+      case 'MCDA_OVERRIDE': return <Badge variant="secondary" className="gap-1.5 text-primary border-primary/20 bg-primary/10"><Activity className="w-3 h-3" />MCDA Override</Badge>;
+      case 'MCDA_WEIGHTS_UPDATE': return <Badge variant="secondary" className="gap-1.5"><Activity className="w-3 h-3" />MCDA Weights</Badge>;
+      case 'Upload Official Records': return <Badge variant="secondary" className="gap-1.5"><FileSpreadsheet className="w-3 h-3" />Upload Masterlist</Badge>;
       default: return <Badge variant="outline" className="gap-1.5"><Activity className="w-3 h-3" />{action}</Badge>;
     }
   };
