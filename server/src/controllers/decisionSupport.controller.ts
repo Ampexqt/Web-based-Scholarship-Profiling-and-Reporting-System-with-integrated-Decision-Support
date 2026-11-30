@@ -242,15 +242,21 @@ const crossReferenceRecords = async (uploadId: number) => {
   const flagsToInsert = [];
   const flaggedAppIds = new Set<number>();
 
+  const escapeRegex = (val: string) => val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const containsWholePhrase = (haystack: string, needle: string) => {
+    const clean = needle.trim();
+    if (clean.length < 2) return false;
+    return new RegExp(`\\b${escapeRegex(clean)}\\b`, 'i').test(haystack);
+  };
+
   for (const record of newRecords) {
     for (const app of applications) {
       const recordFullName = (record.lastName + ' ' + record.firstName + ' ' + (record.middleName || '')).toLowerCase().trim();
-      const appFullName = (app.lastName + ' ' + app.givenName + ' ' + (app.middleName || '')).toLowerCase().trim();
 
-      const appLast = app.lastName.toLowerCase();
-      const appFirst = app.givenName.toLowerCase();
+      const appLast = app.lastName.toLowerCase().trim();
+      const appFirst = app.givenName.toLowerCase().trim();
 
-      if (recordFullName.includes(appLast) && recordFullName.includes(appFirst)) {
+      if (containsWholePhrase(recordFullName, appLast) && containsWholePhrase(recordFullName, appFirst)) {
         flagsToInsert.push({
           applicationId: app.id,
           officialRecordId: record.id,
@@ -294,6 +300,7 @@ export const getUploadHistory = async (req: Request, res: Response) => {
 export const getFlaggedApplications = async (req: Request, res: Response) => {
   try {
     const flags = await prisma.flaggedApplication.findMany({
+      where: { isResolved: false },
       include: {
         application: true,
         officialRecord: true
