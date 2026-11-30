@@ -27,9 +27,9 @@ function App() {
           <Route path="/apply" element={<ApplicationWizard />} />
           <Route path="/login" element={<LoginPage />} />
           
-          {/* Staff routes temporarily disabled ... */}
+          {/* Staff routes temporarily disabled (future scope — preserved for re-enablement) */}
           
-          <Route element={<ProtectedRoute />}>
+          <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<DashboardPage />} />
             <Route path="applications" element={<ApplicationsPage />} />
