@@ -321,12 +321,12 @@ test.describe('System Enhancements — 3 Core Modules E2E Verification', () => {
     await page.goto('/admin/decision-support');
     await expect(page.locator('h1')).toContainText(/Decision Support/i);
 
-    // Tab 1 is visible by default
-    await expect(page.getByRole('heading', { name: 'Upload Official Records' })).toBeVisible();
+    // Step 1 is visible by default
+    await expect(page.getByText('Upload Official Masterlist')).toBeVisible();
     await expect(page.getByText('TES_Official_2026.xlsx')).toBeVisible();
 
-    // Switch to Tab 2: MCDA Ranking & Quota Matrix
-    await page.getByRole('tab', { name: /MCDA Ranking & Quota Matrix/i }).click();
+    // Switch to Step 3: Rank & Award Quota
+    await page.getByRole('tab', { name: /Rank & Award Quota/i }).click();
     await expect(page.getByText('Ranked Applicant Matrix')).toBeVisible();
 
     // In default Balanced track, Mateo Cruz (Needs) is #1
@@ -334,36 +334,41 @@ test.describe('System Enhancements — 3 Core Modules E2E Verification', () => {
     await expect(firstRow).toContainText('Cruz, Mateo B.');
     await expect(firstRow).toContainText('65.00');
 
-    // Set Quota N = 1 -> rank #1 is Recommended for Award, rank #2 is Waitlisted
+    // Set Quota N = 1 -> rank #1 is Recommended, quota cutoff divider renders, rank #2 is Waitlisted
     const quotaInput = page.locator('#mcda-quota');
     await quotaInput.fill('1');
-    await expect(page.locator('tbody tr').nth(0)).toContainText('Recommended for Award');
-    await expect(page.locator('tbody tr').nth(1)).toContainText('Waitlisted');
+    await expect(page.locator('tbody tr').nth(0)).toContainText('Recommended');
+    await expect(page.getByText(/Intake Quota Cutoff/i)).toBeVisible();
+    await expect(page.locator('tbody tr').nth(2)).toContainText('Waitlisted');
 
     // Switch to Merit / Academic track -> Elena Reyes (GWA 1.25) becomes #1!
     await page.getByRole('button', { name: /Merit \/ Academic/i }).click();
     await expect(page.locator('tbody tr').first()).toContainText('Reyes, Elena M.');
     await expect(page.locator('tbody tr').first()).toContainText('60.00');
 
-    // Switch back to Balanced and execute Human-in-the-Loop Override
+    // Switch back to Balanced and verify context-aware actions + Human-in-the-Loop Override
     await page.getByRole('button', { name: /Balanced Composite/i }).click();
     await expect(page.locator('tbody tr').first()).toContainText('Cruz, Mateo B.');
     await page.locator('tbody tr').first().getByRole('button', { name: 'Decide' }).click();
 
-    await expect(page.getByText('Human-in-the-Loop Decision')).toBeVisible();
-    await page.locator('#mcda-decision-select').selectOption('OVERRIDE_AWARD');
+    await expect(page.getByText('Committee Award Decision')).toBeVisible();
+    // For a Recommended applicant, Confirm & Approve Award is default and Override — Grant Award is not duplicated
+    await page.locator('#mcda-decision-select').click();
+    await expect(page.getByRole('option', { name: /Confirm & Approve Award/i })).toBeVisible();
+    await expect(page.getByRole('option', { name: /Override — Grant Award/i })).toHaveCount(0);
+    await page.getByRole('option', { name: /Confirm & Approve Award/i }).click();
     await page.locator('#mcda-override-remarks').fill('Verified indigent certification during committee review.');
     await page.getByRole('button', { name: 'Save Decision' }).click();
 
-    await expect(page.locator('tbody tr').first()).toContainText('Override: Award');
+    await expect(page.locator('tbody tr').first()).toContainText('Confirmed Award');
 
-    // Switch to Tab 3: Weight Configuration
-    await page.getByRole('tab', { name: /Weight Configuration/i }).click();
+    // Switch to Step 2: Scoring Weights
+    await page.getByRole('tab', { name: /Scoring Weights/i }).click();
     await expect(page.getByText('Custom Criteria Weight Configuration')).toBeVisible();
 
     // Set invalid sum (total != 100) -> Save button should be disabled
     await page.locator('#weight-gwaWeight').fill('50');
-    await expect(page.getByRole('button', { name: /Save Weights/i })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Save & View Rankings/i })).toBeDisabled();
 
     // Adjust to valid sum: 40 + 30 + 10 + 20 = 100
     await page.locator('#weight-gwaWeight').fill('40');
@@ -372,7 +377,7 @@ test.describe('System Enhancements — 3 Core Modules E2E Verification', () => {
     await page.locator('#weight-priorityWeight').fill('20');
     await expect(page.getByText('Total: 100%')).toBeVisible();
 
-    const saveBtn = page.getByRole('button', { name: /Save Weights/i });
+    const saveBtn = page.getByRole('button', { name: /Save & View Rankings/i });
     await expect(saveBtn).toBeEnabled();
     await saveBtn.click();
 
