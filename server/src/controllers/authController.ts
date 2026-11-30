@@ -4,7 +4,8 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { createAuditLog } from './auditController';
 import {
-  IS_STAFF_PORTAL_ENABLED,
+  isStaffPortalEnabled,
+  isStaffRole,
   STAFF_PORTAL_DISABLED_CODE,
   STAFF_PORTAL_DISABLED_MESSAGE,
 } from '../middlewares/authMiddleware';
@@ -50,8 +51,10 @@ export const login = async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
-    // Temporarily prevent staff accounts from signing in or receiving tokens (future scope)
-    if (user.role.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+    // Temporarily prevent staff accounts from signing in, receiving tokens, or logging USER_LOGIN (future scope)
+    if (isStaffRole(user.role) && !isStaffPortalEnabled()) {
+      res.clearCookie('accessToken');
+      res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
       return res.status(403).json({
         success: false,
         code: STAFF_PORTAL_DISABLED_CODE,
@@ -119,7 +122,7 @@ export const refresh = async (req: Request, res: Response) => {
     }
 
     // Prevent staff accounts from refreshing existing tokens while Staff Portal is disabled
-    if (user.role.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+    if (isStaffRole(user.role) && !isStaffPortalEnabled()) {
       await prisma.user.update({
         where: { id: user.id },
         data: { refreshToken: null },
@@ -196,7 +199,7 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, message: 'User not found or account deactivated' });
     }
 
-    if (user.role.toLowerCase() === 'staff' && !IS_STAFF_PORTAL_ENABLED) {
+    if (isStaffRole(user.role) && !isStaffPortalEnabled()) {
       res.clearCookie('accessToken');
       res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
       return res.status(403).json({
