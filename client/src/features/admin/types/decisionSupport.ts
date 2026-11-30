@@ -56,6 +56,10 @@ export interface RankedApplicant {
     compositeScore: number
     decidedAt: string
   } | null
+  documents?: {
+    verified: number
+    total: number
+  }
 }
 
 export interface McdaRankingsResponse {
